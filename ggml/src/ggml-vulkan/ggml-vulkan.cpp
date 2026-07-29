@@ -2886,9 +2886,15 @@ static void ggml_vk_destroy_pipeline(vk::Device& device, vk_pipeline& pipeline) 
     device.destroyPipeline(pipeline->pipeline);
 }
 
+static constexpr uint32_t ggml_vk_descriptor_set_requirements_after_request(uint32_t requirements, uint32_t used, uint32_t requested) {
+    return std::max(requirements, used) + requested;
+}
+
+static_assert(ggml_vk_descriptor_set_requirements_after_request(7, 8, 1) == 9);
+
 static void ggml_pipeline_request_descriptor_sets(ggml_backend_vk_context *ctx, vk_pipeline& pipeline, uint32_t n) {
     VK_LOG_DEBUG("ggml_pipeline_request_descriptor_sets(" << pipeline->name << ", " << n << ")");
-    ctx->pipeline_descriptor_set_requirements += n;
+    ctx->pipeline_descriptor_set_requirements = ggml_vk_descriptor_set_requirements_after_request(ctx->pipeline_descriptor_set_requirements, ctx->descriptor_set_idx, n);
     if (!pipeline->compiled) {
         ggml_vk_load_shaders(ctx->device, pipeline);
     }
